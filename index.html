@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Davomat — Elektron Yo'qlama Tizimi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">D</div>
+      <div class="brand-text">
+        <strong>Davomat</strong>
+        <span>Elektron yo'qlama</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-page="attendance">
+        <span class="nav-ico">✓</span> Yo'qlama olish
+      </button>
+      <button class="nav-item" data-page="journal">
+        <span class="nav-ico">▦</span> Oylik jurnal
+      </button>
+      <button class="nav-item" data-page="students">
+        <span class="nav-ico">☰</span> O'quvchilar bazasi
+      </button>
+      <button class="nav-item" data-page="calendar">
+        <span class="nav-ico">▧</span> Kalendar
+      </button>
+      <button class="nav-item" data-page="history">
+        <span class="nav-ico">▤</span> Tarix
+      </button>
+      <button class="nav-item" data-page="stats">
+        <span class="nav-ico">◔</span> Statistika
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="db-count">
+        <span id="totalCount">0</span>
+        <small>bazadagi o'quvchilar</small>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ================= ATTENDANCE PAGE ================= -->
+    <section class="page active" id="page-attendance">
+      <header class="page-head">
+        <div>
+          <h1>Bugungi yo'qlama</h1>
+          <p class="sub">Sinfni tanlang, ro'yxatni belgilang va saqlang.</p>
+        </div>
+        <div class="head-controls">
+          <input type="date" id="attDate">
+          <select id="attClassFilter"><option value="">Barcha sinflar</option></select>
+        </div>
+      </header>
+
+      <div class="dayoff-banner" id="dayoffBanner" hidden>
+        <span id="dayoffText">Bu kun — dam kuni / bayram. Yo'qlama olinmaydi.</span>
+        <button class="btn ghost small" id="forceOpenDay">Baribir yo'qlama olish</button>
+      </div>
+
+      <div id="attWorkArea">
+        <div class="toolbar">
+          <input type="text" id="attSearch" placeholder="Ism yoki familiya bo'yicha qidirish...">
+          <div class="bulk-actions">
+            <button class="btn ghost" id="markAllPresent">Barchasi kelgan</button>
+            <button class="btn ghost" id="markAllAbsent">Barchasi kelmagan</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="attend-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>F.I.Sh</th>
+                <th>Sinf</th>
+                <th class="status-col">Holati</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceBody"></tbody>
+          </table>
+          <p class="empty-state" id="attEmpty" hidden>Bu sinfda o'quvchi topilmadi.</p>
+        </div>
+
+        <footer class="page-foot">
+          <div class="summary" id="attSummary">Kelgan: 0 · Kelmagan: 0 · Jami: 0</div>
+          <button class="btn primary" id="saveAttendance">Yo'qlamani saqlash</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ================= MONTHLY JOURNAL PAGE ================= -->
+    <section class="page" id="page-journal">
+      <header class="page-head">
+        <div>
+          <h1>Oylik jurnal</h1>
+          <p class="sub">Qog'ozdagi jurnal ko'rinishida — katakka bosib belgilang, avtomatik saqlanadi.</p>
+        </div>
+        <div class="head-controls">
+          <select id="journalClass"><option value="">Sinfni tanlang...</option></select>
+          <input type="month" id="journalMonth">
+        </div>
+      </header>
+
+      <div class="journal-legend">
+        <span><i class="dot present"></i> Keldi (bosib belgilang)</span>
+        <span><i class="dot absent"></i> Kelmadi</span>
+        <span><i class="dot off"></i> Dam kuni / bayram</span>
+      </div>
+
+      <div class="table-wrap journal-wrap">
+        <table class="journal-table" id="journalTable"></table>
+        <p class="empty-state" id="journalEmpty">Sinf va oyni tanlang.</p>
+      </div>
+    </section>
+
+    <!-- ================= CALENDAR / SETTINGS PAGE ================= -->
+    <section class="page" id="page-calendar">
+      <header class="page-head">
+        <div>
+          <h1>Kalendar sozlamalari</h1>
+          <p class="sub">Haftalik dam kunlar va bayram/kanikul sanalarini belgilang — bular statistikaga kirmaydi.</p>
+        </div>
+      </header>
+
+      <div class="cal-block">
+        <h3>Haftalik dam kunlar</h3>
+        <p class="sub small">Belgilangan kunlarda yo'qlama olinmaydi va statistikaga qo'shilmaydi.</p>
+        <div class="weekday-picker" id="weekdayPicker"></div>
+      </div>
+
+      <div class="cal-block">
+        <h3>Bayramlar va kanikullar</h3>
+        <p class="sub small">Sana oralig'ini kiriting (masalan, Navro'z kanikuli yoki bir kunlik bayram).</p>
+        <div class="holiday-form">
+          <div>
+            <label>Boshlanishi</label>
+            <input type="date" id="holStart">
+          </div>
+          <div>
+            <label>Tugashi</label>
+            <input type="date" id="holEnd">
+          </div>
+          <div class="grow">
+            <label>Nomi</label>
+            <input type="text" id="holName" placeholder="Masalan: Navro'z bayrami">
+          </div>
+          <button class="btn primary" id="addHoliday">+ Qo'shish</button>
+        </div>
+        <div class="table-wrap">
+          <table class="attend-table">
+            <thead><tr><th>Sana</th><th>Nomi</th><th class="action-col">Amal</th></tr></thead>
+            <tbody id="holidaysBody"></tbody>
+          </table>
+          <p class="empty-state" id="holEmpty" hidden>Hali bayram/kanikul qo'shilmagan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STUDENTS PAGE ================= -->
+    <section class="page" id="page-students">
+      <header class="page-head">
+        <div>
+          <h1>O'quvchilar bazasi</h1>
+          <p class="sub">Qo'shish, o'chirish va Excel (.xlsx) orqali 1300 tagacha odamni bir yo'la import qilish.</p>
+        </div>
+        <div class="head-controls">
+          <button class="btn primary" id="openAddStudent">+ O'quvchi qo'shish</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <input type="text" id="stuSearch" placeholder="Ism, familiya yoki sinf bo'yicha qidirish...">
+        <select id="stuClassFilter"><option value="">Barcha sinflar</option></select>
+        <div class="bulk-actions">
+          <button class="btn primary" id="openExcelImport">Excel (.xlsx) yuklash — 1300 tagacha</button>
+          <button class="btn ghost" id="openImport">Matn (CSV) orqali qo'shish</button>
+          <button class="btn ghost" id="exportCsv">Excel/CSV eksport</button>
+          <button class="btn danger" id="deleteSelected">Belgilanganlarni o'chirish</button>
+        </div>
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" hidden>
+      </div>
+
+      <div class="table-wrap">
+        <table class="students-table">
+          <thead>
+            <tr>
+              <th class="chk-col"><input type="checkbox" id="selectAllStudents"></th>
+              <th>#</th>
+              <th>Familiya Ism</th>
+              <th>Sinf</th>
+              <th>Telefon</th>
+              <th class="action-col">Amal</th>
+            </tr>
+          </thead>
+          <tbody id="studentsBody"></tbody>
+        </table>
+        <p class="empty-state" id="stuEmpty" hidden>Hech narsa topilmadi.</p>
+      </div>
+    </section>
+
+    <!-- ================= HISTORY PAGE ================= -->
+    <section class="page" id="page-history">
+      <header class="page-head">
+        <div>
+          <h1>Yo'qlama tarixi</h1>
+          <p class="sub">Saqlangan kunlarni ko'rish va kerak bo'lsa o'chirish.</p>
+        </div>
+        <div class="head-controls">
+          <select id="historyDateSelect"></select>
+        </div>
+      </header>
+
+      <div class="table-wrap">
+        <table class="attend-table">
+          <thead>
+            <tr><th>#</th><th>F.I.Sh</th><th>Sinf</th><th class="status-col">Holati</th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+        <p class="empty-state" id="historyEmpty" hidden>Bu kun uchun saqlangan yo'qlama yo'q.</p>
+      </div>
+
+      <footer class="page-foot">
+        <div class="summary" id="historySummary"></div>
+        <button class="btn danger" id="deleteHistoryDay">Bu kunni o'chirish</button>
+      </footer>
+    </section>
+
+    <!-- ================= STATS PAGE ================= -->
+    <section class="page" id="page-stats">
+      <header class="page-head">
+        <div>
+          <h1>Statistika</h1>
+          <p class="sub">O'quvchilar bo'yicha umumiy davomat ko'rsatkichi.</p>
+        </div>
+      </header>
+      <div class="stat-cards" id="statCards"></div>
+      <div class="table-wrap">
+        <table class="attend-table">
+          <thead><tr><th>#</th><th>F.I.Sh</th><th>Sinf</th><th>Kelgan kunlar</th><th>Kelmagan kunlar</th><th>Davomat %</th></tr></thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ADD STUDENT MODAL -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <h2>Yangi o'quvchi qo'shish</h2>
+    <label>Familiya Ism</label>
+    <input type="text" id="newStuName" placeholder="Masalan: Karimov Aziz">
+    <label>Sinf</label>
+    <input type="text" id="newStuClass" placeholder="Masalan: 5-A">
+    <label>Telefon (ixtiyoriy)</label>
+    <input type="text" id="newStuPhone" placeholder="+998 90 123 45 67">
+    <div class="modal-actions">
+      <button class="btn ghost" id="cancelAdd">Bekor qilish</button>
+      <button class="btn primary" id="confirmAdd">Qo'shish</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal wide">
+    <h2>CSV orqali ommaviy qo'shish</h2>
+    <p class="hint">Har bir qatorda: <code>Familiya Ism,Sinf,Telefon</code> formatida yozing (telefon ixtiyoriy). 1300 tagacha odamni bir yo'la qo'shsangiz bo'ladi.</p>
+    <textarea id="csvInput" rows="10" placeholder="Karimov Aziz,5-A,+998901234567
+Toshpulatova Nilufar,5-A,
+Yusupov Sardor,6-B,"></textarea>
+    <div class="import-info" id="importInfo"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="cancelImport">Bekor qilish</button>
+      <button class="btn primary" id="confirmImport">Baza ga qo'shish</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXCEL IMPORT PREVIEW MODAL -->
+<div class="modal-backdrop" id="excelModal">
+  <div class="modal wide">
+    <h2>Excel fayldan qo'shish</h2>
+    <p class="hint" id="excelFileName"></p>
+    <p class="hint">Qaysi ustun nimani anglatishini tanlang:</p>
+    <div class="excel-map" id="excelMap"></div>
+    <div class="import-info" id="excelInfo"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="cancelExcel">Bekor qilish</button>
+      <button class="btn primary" id="confirmExcel">Bazaga qo'shish</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
